@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAM Messenger</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        /* ВАШ СТИЛЬ CSS ОСТАЕТСЯ ПОЛНОСТЬЮ ТАКИМ ЖЕ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #0084ff;
+            --primary-dark: #0066cc;
+            --bg-light: #f0f2f5;
+            --bg-white: #ffffff;
+            --text-dark: #1c1e21;
+            --text-light: #65676b;
+            --border: #e4e6eb;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            --success: #00ba7c;
+            --danger: #f02849;
+        }
+
+        .dark-theme {
+            --primary: #0084ff;
+            --primary-dark: #0066cc;
+            --bg-light: #18191a;
+            --bg-white: #242526;
+            --text-dark: #e4e6eb;
+            --text-light: #b0b3b8;
+            --border: #3a3b3c;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .desktop-mode {
+            max-width: 1200px !important;
+            height: 90vh !important;
+            margin: 5vh auto !important;
+            border-radius: 12px !important;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            transition: background-color 0.3s, color 0.3s;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            max-width: 500px;
+            height: 100vh;
+            margin: 0 auto;
+            background-color: var(--bg-white);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* ВСТАВЬТЕ СЮДА ВЕСЬ ВАШ CSS СТИЛЬ КАК БЫЛ РАНЕЕ */
+        /* Не меняйте стили, они остаются прежними */
+        /* ... весь ваш существующий CSS код ... */
+
+        /* Экран входа/регистрации */
+        .auth-screen {
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .logo p {
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        .form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .input-group input {
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 0.8rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--border);
+        }
+
+        .auth-switch {
+            text-align: center;
+            margin-top: 20px;
+            color: var(--text-light);
+        }
+
+        .auth-switch a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* Экран чатов */
+        .chats-screen, .chat-screen, .search-screen, .settings-screen, .profile-screen, .accounts-screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        /* Шапка приложения */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background-color: var(--bg-white);
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            z-index: 10;
+        }
+
+        .header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .header-actions i {
+            font-size: 1.2rem;
+            color: var(--text-light);
+            cursor: pointer;
+        }
+
+        /* Список чатов */
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .empty-chats {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 0 20px;
+            color: var(--text-light);
+        }
+
+        .empty-chats i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            gap: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .chat-item:hover {
+            background-color: var(--bg-light);
+        }
+
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .chat-last-message {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-time {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        /* Экран чата */
+        .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .back-btn {
+            font-size: 1.2rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .message-sent {
+            align-self: flex-end;
+            background-color: var(--primary);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message-received {
+            align-self: flex-start;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.8;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            font-size: 1rem;
+        }
+
+        .chat-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Экран поиска */
+        .search-container {
+            padding: 15px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .search-results {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            gap: 12px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .search-result-item:hover {
+            background-color: var(--bg-light);
+        }
+
+        /* Экран настроек */
+        .settings-list {
+            flex: 1;
+            padding: 15px 0;
+        }
+
+        .settings-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .settings-item:hover {
+            background-color: var(--bg-light);
+        }
+
+        .settings-item i {
+            color: var(--text-light);
+        }
+
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* Экран профиля */
+        .profile-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 20px;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .profile-avatar-edit {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background-color: var(--primary);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .profile-phone {
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+
+        .profile-bio {
+            background-color: var(--bg-light);
+            padding: 15px;
+            border-radius: 10px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .profile-bio h3 {
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: var(--text-light);
+        }
+
+        .profile-bio p {
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .profile-actions .btn {
+            flex: 1;
+        }
+
+        /* Экран редактирования профиля */
+        .profile-edit-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.5rem;
+            margin: 0 auto 20px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--bg-white);
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .avatar-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .avatar-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .avatar-option:hover {
+            transform: scale(1.1);
+        }
+
+        .selected-avatar {
+            border: 3px solid var(--primary);
+        }
+
+        .upload-avatar-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            background-color: var(--bg-light);
+            border-radius: 8px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .upload-avatar-btn:hover {
+            background-color: var(--border);
+        }
+
+        .upload-avatar-btn i {
+            margin-right: 10px;
+            color: var(--primary);
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 20px;
+            border-radius: 8px;
+            background-color: var(--success);
+            color: white;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            display: none;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 500px) {
+            .app-container {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ВАШ HTML КОД ОСТАЕТСЯ ТАКИМ ЖЕ -->
+    <div class="app-container" id="appContainer">
+        <!-- Экран авторизации -->
+        <div class="auth-screen" id="authScreen">
+            <div class="logo">
+                <h1>XAM</h1>
+                <p>Быстрое и безопасное общение</p>
+            </div>
+            <div class="form-container">
+                <div class="input-group">
+                    <label for="phone">Номер телефона</label>
+                    <input type="tel" id="phone" placeholder="79991234567">
+                    <div class="error-message" id="phoneError">Номер должен начинаться с 7 или 8 и содержать 11 цифр</div>
+                </div>
+                <div class="input-group">
+                    <label for="password">Пароль</label>
+                    <input type="password" id="password" placeholder="Введите пароль">
+                </div>
+                <button class="btn btn-primary" id="loginBtn">Войти</button>
+                <div class="auth-switch">
+                    Нет аккаунта? <a href="#" id="registerLink">Зарегистрироваться</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран регистрации -->
+        <div class="auth-screen" id="registerScreen">
+            <div class="logo">
+                <h1>XAM</h1>
+                <p>Создание нового аккаунта</p>
+            </div>
+            <div class="form-container">
+                <div class="input-group">
+                    <label for="regPhone">Номер телефона</label>
+                    <input type="tel" id="regPhone" placeholder="79991234567">
+                    <div class="error-message" id="regPhoneError">Номер должен начинаться с 7 или 8 и содержать 11 цифр</div>
+                </div>
+                <div class="input-group">
+                    <label for="regUsername">Имя пользователя</label>
+                    <input type="text" id="regUsername" placeholder="Ваше имя">
+                </div>
+                <div class="input-group">
+                    <label for="regPassword">Пароль</label>
+                    <input type="password" id="regPassword" placeholder="Не менее 6 символов">
+                </div>
+                <button class="btn btn-primary" id="registerBtn">Зарегистрироваться</button>
+                <div class="auth-switch">
+                    Уже есть аккаунт? <a href="#" id="loginLink">Войти</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран списка чатов -->
+        <div class="chats-screen" id="chatsScreen">
+            <div class="header">
+                <h2>Чаты</h2>
+                <div class="header-actions">
+                    <i class="fas fa-search" id="searchBtn"></i>
+                    <i class="fas fa-cog" id="settingsBtn"></i>
+                </div>
+            </div>
+            <div class="chats-list" id="chatsList">
+                <div class="empty-chats" id="emptyChats">
+                    <i class="fas fa-user-plus"></i>
+                    <h3>Найдите друзей через поиск</h3>
+                    <p>Начните общение, найдя друзей по номеру телефона</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран чата -->
+        <div class="chat-screen" id="chatScreen">
+            <div class="chat-header">
+                <i class="fas fa-arrow-left back-btn" id="backToChats"></i>
+                <div class="chat-avatar" id="currentChatAvatar"></div>
+                <div class="chat-info">
+                    <div class="chat-name" id="currentChatName"></div>
+                    <div class="chat-last-message" id="currentChatStatus">в сети</div>
+                </div>
+                <div class="header-actions">
+                    <i class="fas fa-info-circle" id="viewContactProfile"></i>
+                </div>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <!-- Сообщения будут добавляться здесь -->
+            </div>
+            <div class="chat-input">
+                <input type="text" placeholder="Введите сообщение..." id="messageInput">
+                <button class="send-btn" id="sendMessage">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Экран поиска -->
+        <div class="search-screen" id="searchScreen">
+            <div class="header">
+                <i class="fas fa-arrow-left back-btn" id="backFromSearch"></i>
+                <h2>Поиск друзей</h2>
+                <div class="header-actions"></div>
+            </div>
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Поиск по номеру телефона" id="searchInput">
+                <div class="search-results" id="searchResults">
+                    <!-- Результаты поиска будут добавляться здесь -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран настроек -->
+        <div class="settings-screen" id="settingsScreen">
+            <div class="header">
+                <i class="fas fa-arrow-left back-btn" id="backFromSettings"></i>
+                <h2>Настройки</h2>
+                <div class="header-actions"></div>
+            </div>
+            <div class="settings-list">
+                <div class="settings-item">
+                    <span>Тема</span>
+                    <div class="theme-toggle">
+                        <span>Светлая</span>
+                        <label class="switch">
+                            <input type="checkbox" id="themeToggle">
+                            <span class="slider"></span>
+                        </label>
+                        <span>Тёмная</span>
+                    </div>
+                </div>
+                <div class="settings-item" id="desktopModeToggle">
+                    <span>Режим для ПК</span>
+                    <label class="switch">
+                        <input type="checkbox" id="desktopModeCheckbox">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="settings-item" id="accountSettings">
+                    <span>Настройка аккаунта</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="settings-item" id="changePassword">
+                    <span>Изменить пароль</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="settings-item" id="logoutBtn">
+                    <span style="color: var(--danger);">Выйти</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран профиля -->
+        <div class="profile-screen" id="profileScreen">
+            <div class="header">
+                <i class="fas fa-arrow-left back-btn" id="backFromProfile"></i>
+                <h2>Профиль</h2>
+                <div class="header-actions"></div>
+            </div>
+            <div class="profile-container">
+                <div class="profile-avatar" id="profileAvatar"></div>
+                <div class="profile-name" id="profileName"></div>
+                <div class="profile-phone" id="profilePhone"></div>
+                <div class="profile-bio">
+                    <h3>О себе</h3>
+                    <p id="profileBio"></p>
+                </div>
+                <div class="profile-actions">
+                    <button class="btn btn-primary" id="sendMessageToProfile">Написать сообщение</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран редактирования профиля -->
+        <div class="settings-screen" id="accountSettingsScreen">
+            <div class="header">
+                <i class="fas fa-arrow-left back-btn" id="backFromAccountSettings"></i>
+                <h2>Настройка аккаунта</h2>
+                <div class="header-actions"></div>
+            </div>
+            <div class="settings-list">
+                <div class="profile-edit-avatar" id="profileEditAvatar"></div>
+                <div class="input-group" style="padding: 15px;">
+                    <label for="editUsername">Имя пользователя</label>
+                    <input type="text" id="editUsername" placeholder="Ваше имя">
+                </div>
+                <div class="input-group" style="padding: 15px;">
+                    <label for="editBio">О себе (максимум 50 символов)</label>
+                    <textarea id="editBio" placeholder="Расскажите о себе" maxlength="50" style="padding: 12px 15px; border: 1px solid var(--border); border-radius: 8px; background-color: var(--bg-light); color: var(--text-dark); font-size: 1rem; resize: none; height: 80px; width: 100%;"></textarea>
+                    <div style="text-align: right; font-size: 0.8rem; color: var(--text-light);" id="bioCounter">0/50</div>
+                </div>
+                <div class="settings-item" id="changeAvatar">
+                    <span>Изменить аватар</span>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                <button class="btn btn-primary" id="saveProfile" style="margin: 15px;">Сохранить изменения</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно выбора аватара -->
+    <div class="modal" id="avatarModal">
+        <div class="modal-content">
+            <h3>Выберите аватар</h3>
+            <div class="upload-avatar-btn" id="uploadAvatarBtn">
+                <i class="fas fa-upload"></i>
+                <span>Загрузить фото с устройства</span>
+                <input type="file" id="avatarUpload" accept="image/*" style="display: none;">
+            </div>
+            <div class="avatar-options" id="avatarOptions">
+                <!-- Варианты аватаров будут добавляться здесь -->
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-secondary" id="cancelAvatar" style="flex: 1;">Отмена</button>
+                <button class="btn btn-primary" id="saveAvatar" style="flex: 1;">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // ==================== FIREBASE КОНФИГУРАЦИЯ ====================
+        // ⚠️ ЗАМЕНИТЕ ЭТИ ДАННЫЕ НА ВАШИ ИЗ FIREBASE CONSOLE ⚠️
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxMlOjr80ejmIHJo3Iwk_4gTghIsi6WYE",
+            authDomain: "xambaza-21fe2.firebaseapp.com",
+            projectId: "Хамбаза-21fe2",
+            storageBucket: "xambaza-21fe2.firebasestorage.app",
+            messagingSenderId: "711207912483",
+            appId: "1:711207912483:web:a9b419f018813b09611d96"
+        };
+
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // ==================== ВАШ ОСНОВНОЙ КОД ====================
+        
+        // Элементы DOM (остаются как были)
+        const authScreen = document.getElementById('authScreen');
+        const registerScreen = document.getElementById('registerScreen');
+        const chatsScreen = document.getElementById('chatsScreen');
+        const chatScreen = document.getElementById('chatScreen');
+        const searchScreen = document.getElementById('searchScreen');
+        const settingsScreen = document.getElementById('settingsScreen');
+        const profileScreen = document.getElementById('profileScreen');
+        const accountSettingsScreen = document.getElementById('accountSettingsScreen');
+        const avatarModal = document.getElementById('avatarModal');
+        const notification = document.getElementById('notification');
+        const appContainer = document.getElementById('appContainer');
+        const chatsList = document.getElementById('chatsList');
+        const emptyChats = document.getElementById('emptyChats');
+
+        // Кнопки навигации (остаются как были)
+        const loginBtn = document.getElementById('loginBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const registerLink = document.getElementById('registerLink');
+        const loginLink = document.getElementById('loginLink');
+        const searchBtn = document.getElementById('searchBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const backToChats = document.getElementById('backToChats');
+        const backFromSearch = document.getElementById('backFromSearch');
+        const backFromSettings = document.getElementById('backFromSettings');
+        const backFromProfile = document.getElementById('backFromProfile');
+        const backFromAccountSettings = document.getElementById('backFromAccountSettings');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const accountSettings = document.getElementById('accountSettings');
+        const viewContactProfile = document.getElementById('viewContactProfile');
+
+        // Элементы чата (остаются как были)
+        const chatMessages = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendMessage = document.getElementById('sendMessage');
+        const currentChatAvatar = document.getElementById('currentChatAvatar');
+        const currentChatName = document.getElementById('currentChatName');
+        const currentChatStatus = document.getElementById('currentChatStatus');
+
+        // Элементы поиска (остаются как были)
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+
+        // Элементы настроек (остаются как были)
+        const themeToggle = document.getElementById('themeToggle');
+        const desktopModeCheckbox = document.getElementById('desktopModeCheckbox');
+        const changePassword = document.getElementById('changePassword');
+        const changeAvatar = document.getElementById('changeAvatar');
+
+        // Элементы профиля (остаются как были)
+        const profileAvatar = document.getElementById('profileAvatar');
+        const profileName = document.getElementById('profileName');
+        const profilePhone = document.getElementById('profilePhone');
+        const profileBio = document.getElementById('profileBio');
+        const sendMessageToProfile = document.getElementById('sendMessageToProfile');
+
+        // Элементы редактирования профиля (остаются как были)
+        const profileEditAvatar = document.getElementById('profileEditAvatar');
+        const editUsername = document.getElementById('editUsername');
+        const editBio = document.getElementById('editBio');
+        const bioCounter = document.getElementById('bioCounter');
+        const saveProfile = document.getElementById('saveProfile');
+
+        // Элементы аватара (остаются как были)
+        const avatarOptions = document.getElementById('avatarOptions');
+        const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+        const avatarUpload = document.getElementById('avatarUpload');
+        const cancelAvatar = document.getElementById('cancelAvatar');
+        const saveAvatarBtn = document.getElementById('saveAvatar');
+
+        // Элементы валидации (остаются как были)
+        const phoneError = document.getElementById('phoneError');
+        const regPhoneError = document.getElementById('regPhoneError');
+
+        // Данные приложения
+        let currentUser = null;
+        let currentChatUser = null;
+        let selectedAvatar = null;
+        let viewingProfile = null;
+
+        // ==================== FIREBASE ФУНКЦИИ ====================
+
+        // Функция валидации номера телефона
+        function validatePhone(phone) {
+            const cleanPhone = phone.replace(/\D/g, '');
+            return cleanPhone.length === 11 && (cleanPhone.startsWith('7') || cleanPhone.startsWith('8'));
+        }
+
+        // Показать уведомление
+        function showNotification(message, type = 'success') {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            notification.style.backgroundColor = type === 'success' ? 'var(--success)' : 'var(--danger)';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Переключение между экранами
+        function showScreen(screen) {
+            authScreen.style.display = 'none';
+            registerScreen.style.display = 'none';
+            chatsScreen.style.display = 'none';
+            chatScreen.style.display = 'none';
+            searchScreen.style.display = 'none';
+            settingsScreen.style.display = 'none';
+            profileScreen.style.display = 'none';
+            accountSettingsScreen.style.display = 'none';
+            
+            screen.style.display = 'flex';
+        }
+
+        // ==================== РЕГИСТРАЦИЯ ====================
+        registerBtn.addEventListener('click', async () => {
+            const phone = document.getElementById('regPhone').value;
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            
+            if (!validatePhone(phone)) {
+                regPhoneError.style.display = 'block';
+                return;
+            } else {
+                regPhoneError.style.display = 'none';
+            }
+            
+            if (phone && username && password.length >= 6) {
+                try {
+                    // Проверяем, есть ли пользователь с таким номером
+                    const usersSnapshot = await db.collection('users')
+                        .where('phone', '==', phone)
+                        .get();
+                    
+                    if (!usersSnapshot.empty) {
+                        showNotification('Пользователь с таким номером уже существует', 'error');
+                        return;
+                    }
+                    
+                    // Создаем пользователя в Firebase Auth
+                    const userCredential = await auth.createUserWithEmailAndPassword(
+                        phone + '@xam.com', 
+                        password
+                    );
+                    
+                    const user = userCredential.user;
+                    
+                    // Сохраняем данные пользователя в Firestore
+                    await db.collection('users').doc(user.uid).set({
+                        phone: phone,
+                        username: username,
+                        bio: "Привет! Я использую XAM Messenger",
+                        avatar: null,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    
+                    currentUser = {
+                        id: user.uid,
+                        phone: phone,
+                        username: username,
+                        bio: "Привет! Я использую XAM Messenger",
+                        avatar: null
+                    };
+                    
+                    showNotification('Регистрация прошла успешно!');
+                    showScreen(chatsScreen);
+                    updateChatsList();
+                    
+                } catch (error) {
+                    showNotification('Ошибка регистрации: ' + error.message, 'error');
+                }
+            } else {
+                showNotification('Пожалуйста, заполните все поля правильно!', 'error');
+            }
+        });
+
+        // ==================== ВХОД ====================
+        loginBtn.addEventListener('click', async () => {
+            const phone = document.getElementById('phone').value;
+            const password = document.getElementById('password').value;
+            
+            if (!validatePhone(phone)) {
+                phoneError.style.display = 'block';
+                return;
+            } else {
+                phoneError.style.display = 'none';
+            }
+            
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(
+                    phone + '@xam.com', 
+                    password
+                );
+                
+                const user = userCredential.user;
+                
+                // Получаем данные пользователя из Firestore
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                
+                if (userDoc.exists) {
+                    currentUser = {
+                        id: user.uid,
+                        ...userDoc.data()
+                    };
+                    
+                    showNotification('Вход выполнен успешно!');
+                    showScreen(chatsScreen);
+                    updateChatsList();
+                } else {
+                    showNotification('Данные пользователя не найдены', 'error');
+                }
+                
+            } catch (error) {
+                showNotification('Неверный номер телефона или пароль', 'error');
+            }
+        });
+
+        // ==================== ОБНОВЛЕНИЕ СПИСКА ЧАТОВ ====================
+        async function updateChatsList() {
+            chatsList.innerHTML = '';
+            
+            if (!currentUser) return;
+            
+            try {
+                // Получаем чаты текущего пользователя
+                const chatsSnapshot = await db.collection('chats')
+                    .where('participants', 'array-contains', currentUser.id)
+                    .orderBy('lastMessageTime', 'desc')
+                    .get();
+                
+                if (chatsSnapshot.empty) {
+                    emptyChats.style.display = 'flex';
+                    chatsList.appendChild(emptyChats);
+                    return;
+                }
+                
+                emptyChats.style.display = 'none';
+                
+                for (const chatDoc of chatsSnapshot.docs) {
+                    const chat = chatDoc.data();
+                    const chatId = chatDoc.id;
+                    
+                    // Находим ID собеседника
+                    const otherUserId = chat.participants.find(id => id !== currentUser.id);
+                    
+                    if (!otherUserId) continue;
+                    
+                    // Получаем данные собеседника
+                    const userDoc = await db.collection('users').doc(otherUserId).get();
+                    
+                    if (!userDoc.exists) continue;
+                    
+                    const contact = userDoc.data();
+                    contact.id = otherUserId;
+                    
+                    const chatItem = document.createElement('div');
+                    chatItem.classList.add('chat-item');
+                    chatItem.dataset.chatId = chatId;
+                    
+                    const avatarColor = getAvatarColor(contact.username);
+                    const avatarText = contact.username.charAt(0).toUpperCase();
+                    const avatarStyle = contact.avatar ? 
+                        `background-image: url(${contact.avatar}); background-color: transparent;` : 
+                        `background-color: ${avatarColor}`;
+                    
+                    chatItem.innerHTML = `
+                        <div class="chat-avatar" style="${avatarStyle}">${contact.avatar ? '' : avatarText}</div>
+                        <div class="chat-info">
+                            <div class="chat-name">${contact.username}</div>
+                            <div class="chat-last-message">${chat.lastMessage || 'Нет сообщений'}</div>
+                        </div>
+                        <div class="chat-time">${formatTime(chat.lastMessageTime)}</div>
+                    `;
+                    
+                    chatItem.addEventListener('click', () => {
+                        openChat(contact);
+                    });
+                    
+                    chatsList.appendChild(chatItem);
+                }
+                
+            } catch (error) {
+                console.error('Ошибка загрузки чатов:', error);
+                emptyChats.style.display = 'flex';
+                chatsList.appendChild(emptyChats);
+            }
+        }
+
+        // ==================== ОТКРЫТИЕ ЧАТА ====================
+        async function openChat(user) {
+            currentChatUser = user;
+            
+            const avatarColor = getAvatarColor(user.username);
+            const avatarText = user.username.charAt(0).toUpperCase();
+            const avatarStyle = user.avatar ? 
+                `background-image: url(${user.avatar}); background-color: transparent;` : 
+                `background-color: ${avatarColor}`;
+            
+            currentChatAvatar.style = avatarStyle;
+            currentChatAvatar.textContent = user.avatar ? '' : avatarText;
+            currentChatName.textContent = user.username;
+            
+            chatMessages.innerHTML = '';
+            
+            try {
+                // Находим или создаем чат
+                let chatId = await findOrCreateChat(currentUser.id, user.id);
+                
+                // Загружаем сообщения
+                const messagesSnapshot = await db.collection('chats')
+                    .doc(chatId)
+                    .collection('messages')
+                    .orderBy('timestamp', 'asc')
+                    .get();
+                
+                messagesSnapshot.forEach(doc => {
+                    const msg = doc.data();
+                    displayMessage(msg, msg.senderId === currentUser.id);
+                });
+                
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки чата:', error);
+            }
+            
+            showScreen(chatScreen);
+        }
+
+        // ==================== ОТПРАВКА СООБЩЕНИЯ ====================
+        sendMessage.addEventListener('click', async () => {
+            const messageText = messageInput.value.trim();
+            if (messageText && currentChatUser) {
+                try {
+                    const chatId = await findOrCreateChat(currentUser.id, currentChatUser.id);
+                    
+                    const message = {
+                        text: messageText,
+                        senderId: currentUser.id,
+                        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    
+                    // Сохраняем сообщение
+                    await db.collection('chats')
+                        .doc(chatId)
+                        .collection('messages')
+                        .add(message);
+                    
+                    // Обновляем последнее сообщение в чате
+                    await db.collection('chats').doc(chatId).update({
+                        lastMessage: messageText,
+                        lastMessageTime: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                    
+                    // Отображаем сообщение
+                    displayMessage({
+                        ...message,
+                        senderId: currentUser.id
+                    }, true);
+                    
+                    messageInput.value = '';
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    
+                    // Обновляем список чатов
+                    updateChatsList();
+                    
+                } catch (error) {
+                    console.error('Ошибка отправки сообщения:', error);
+                    showNotification('Ошибка отправки сообщения', 'error');
+                }
+            }
+        });
+
+        // ==================== ПОИСК ПОЛЬЗОВАТЕЛЕЙ ====================
+        searchInput.addEventListener('input', async () => {
+            const query = searchInput.value.trim();
+            searchResults.innerHTML = '';
+            
+            if (query.length < 3) return;
+            
+            try {
+                const usersSnapshot = await db.collection('users')
+                    .where('phone', '>=', query)
+                    .where('phone', '<=', query + '\uf8ff')
+                    .get();
+                
+                if (usersSnapshot.empty) {
+                    searchResults.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-light);">Пользователь не найден</div>';
+                    return;
+                }
+                
+                usersSnapshot.forEach(doc => {
+                    const user = doc.data();
+                    user.id = doc.id;
+                    
+                    if (user.id === currentUser.id) return;
+                    
+                    const resultItem = document.createElement('div');
+                    resultItem.classList.add('search-result-item');
+                    
+                    const avatarColor = getAvatarColor(user.username);
+                    const avatarText = user.username.charAt(0).toUpperCase();
+                    const avatarStyle = user.avatar ? 
+                        `background-image: url(${user.avatar}); background-color: transparent;` : 
+                        `background-color: ${avatarColor}`;
+                    
+                    resultItem.innerHTML = `
+                        <div class="chat-avatar" style="${avatarStyle}">${user.avatar ? '' : avatarText}</div>
+                        <div class="chat-info">
+                            <div class="chat-name">${user.username}</div>
+                            <div class="chat-last-message">${user.phone}</div>
+                        </div>
+                    `;
+                    
+                    resultItem.addEventListener('click', () => {
+                        showUserProfile(user, false);
+                    });
+                    
+                    searchResults.appendChild(resultItem);
+                });
+                
+            } catch (error) {
+                console.error('Ошибка поиска:', error);
+            }
+        });
+
+        // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+
+        // Найти или создать чат
+        async function findOrCreateChat(userId1, userId2) {
+            const participants = [userId1, userId2].sort();
+            const chatId = participants.join('_');
+            
+            try {
+                const chatDoc = await db.collection('chats').doc(chatId).get();
+                
+                if (!chatDoc.exists) {
+                    await db.collection('chats').doc(chatId).set({
+                        participants: participants,
+                        lastMessage: '',
+                        lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(),
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                
+                return chatId;
+                
+            } catch (error) {
+                console.error('Ошибка создания чата:', error);
+                throw error;
+            }
+        }
+
+        // Отобразить сообщение
+        function displayMessage(msg, isSent) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', isSent ? 'message-sent' : 'message-received');
+            
+            const time = msg.timestamp ? 
+                new Date(msg.timestamp.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 
+                new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            messageElement.innerHTML = `
+                ${msg.text}
+                <div class="message-time">${time}</div>
+            `;
+            chatMessages.appendChild(messageElement);
+        }
+
+        // Форматирование времени
+        function formatTime(timestamp) {
+            if (!timestamp) return '';
+            const date = timestamp.toDate();
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 24 * 60 * 60 * 1000) {
+                return date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            } else {
+                return date.toLocaleDateString();
+            }
+        }
+
+        // Получить цвет для аватара
+        function getAvatarColor(name) {
+            const colors = [
+                '#0084ff', '#00c6ff', '#00d4a2', '#00ba7c', 
+                '#f02849', '#fa383e', '#ff6b6b', '#ff9f43',
+                '#5f27cd', '#a55eea', '#fd79a8', '#e84393'
+            ];
+            
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        // ==================== ОСТАЛЬНЫЕ ФУНКЦИИ (остаются как были) ====================
+
+        // Навигация
+        registerLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            showScreen(registerScreen);
+        });
+
+        loginLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            showScreen(authScreen);
+        });
+
+        searchBtn.addEventListener('click', () => {
+            showScreen(searchScreen);
+        });
+        
+        settingsBtn.addEventListener('click', () => showScreen(settingsScreen));
+        backToChats.addEventListener('click', () => {
+            showScreen(chatsScreen);
+            updateChatsList();
+        });
+        backFromSearch.addEventListener('click', () => showScreen(chatsScreen));
+        backFromSettings.addEventListener('click', () => showScreen(chatsScreen));
+        backFromProfile.addEventListener('click', () => {
+            if (viewingProfile && currentChatUser) {
+                showScreen(chatScreen);
+            } else {
+                showScreen(searchScreen);
+            }
+            viewingProfile = null;
+        });
+        backFromAccountSettings.addEventListener('click', () => showScreen(settingsScreen));
+        
+        accountSettings.addEventListener('click', () => {
+            if (!currentUser) return;
+            
+            editUsername.value = currentUser.username;
+            editBio.value = currentUser.bio || "";
+            bioCounter.textContent = `${editBio.value.length}/50`;
+            
+            updateProfileEditAvatar();
+            
+            showScreen(accountSettingsScreen);
+        });
+
+        viewContactProfile.addEventListener('click', () => {
+            if (currentChatUser) {
+                showUserProfile(currentChatUser, true);
+            }
+        });
+
+        // Показать профиль пользователя
+        function showUserProfile(user, fromChat = false) {
+            viewingProfile = user;
+            
+            const avatarColor = getAvatarColor(user.username);
+            const avatarText = user.username.charAt(0).toUpperCase();
+            const avatarStyle = user.avatar ? 
+                `background-image: url(${user.avatar}); background-color: transparent;` : 
+                `background-color: ${avatarColor}`;
+            
+            profileAvatar.style = avatarStyle;
+            profileAvatar.textContent = user.avatar ? '' : avatarText;
+            profileName.textContent = user.username;
+            profilePhone.textContent = user.phone;
+            profileBio.textContent = user.bio || "Пользователь еще не добавил информацию о себе";
+            
+            sendMessageToProfile.onclick = () => {
+                openChat(user);
+            };
+            
+            showScreen(profileScreen);
+        }
+
+        // Обновление аватара в настройках профиля
+        function updateProfileEditAvatar() {
+            const avatarColor = getAvatarColor(currentUser.username);
+            const avatarText = currentUser.username.charAt(0).toUpperCase();
+            
+            if (currentUser.avatar) {
+                if (currentUser.avatar.startsWith('#')) {
+                    profileEditAvatar.style.backgroundColor = currentUser.avatar;
+                    profileEditAvatar.textContent = avatarText;
+                    profileEditAvatar.style.backgroundImage = 'none';
+                } else {
+                    profileEditAvatar.style.backgroundImage = `url(${currentUser.avatar})`;
+                    profileEditAvatar.style.backgroundColor = 'transparent';
+                    profileEditAvatar.textContent = '';
+                }
+            } else {
+                profileEditAvatar.style.backgroundColor = avatarColor;
+                profileEditAvatar.textContent = avatarText;
+                profileEditAvatar.style.backgroundImage = 'none';
+            }
+        }
+
+        // Счетчик символов для "О себе"
+        editBio.addEventListener('input', () => {
+            const length = editBio.value.length;
+            bioCounter.textContent = `${length}/50`;
+            
+            if (length > 50) {
+                editBio.value = editBio.value.substring(0, 50);
+                bioCounter.textContent = "50/50";
+            }
+        });
+
+        // Сохранение профиля
+        saveProfile.addEventListener('click', async () => {
+            if (editUsername.value.trim() === "") {
+                showNotification('Имя пользователя не может быть пустым', 'error');
+                return;
+            }
+            
+            try {
+                currentUser.username = editUsername.value.trim();
+                currentUser.bio = editBio.value.trim();
+                
+                // Обновляем данные в Firestore
+                await db.collection('users').doc(currentUser.id).update({
+                    username: currentUser.username,
+                    bio: currentUser.bio
+                });
+                
+                showNotification('Профиль успешно обновлен!');
+                showScreen(settingsScreen);
+                
+            } catch (error) {
+                showNotification('Ошибка обновления профиля', 'error');
+            }
+        });
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage.click();
+            }
+        });
+
+        // Автоматический вход при перезагрузке
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                // Пользователь вошел
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (userDoc.exists) {
+                    currentUser = {
+                        id: user.uid,
+                        ...userDoc.data()
+                    };
+                    showScreen(chatsScreen);
+                    updateChatsList();
+                }
+            } else {
+                // Пользователь вышел
+                currentUser = null;
+                showScreen(authScreen);
+            }
+        });
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', () => {
+            showScreen(authScreen);
+        });
+    </script>
+</body>
+</html>
